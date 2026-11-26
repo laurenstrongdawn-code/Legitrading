@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TradeFlow · realistic trading dashboard</title>
+  <!-- Font & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #0b0e14;
+      color: #e9edf2;
+      padding: 16px;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* main dashboard grid */
+    .dashboard {
+      max-width: 1440px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 16px;
+    }
+
+    /* LEFT PANEL — charts & order book */
+    .left-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* card style */
+    .card {
+      background: #141a24;
+      border-radius: 24px;
+      border: 1px solid #1f2a38;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+      padding: 18px 20px;
+      transition: border-color 0.15s ease;
+    }
+
+    .card:hover {
+      border-color: #2e3b4b;
+    }
+
+    /* HEADER */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+
+    .header-left h1 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.3px;
+      background: linear-gradient(135deg, #ffffff, #b0c4de);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .header-left .badge {
+      font-size: 11px;
+      font-weight: 600;
+      background: #1e2a36;
+      color: #6f8fae;
+      padding: 4px 10px;
+      border-radius: 40px;
+      margin-left: 10px;
+      letter-spacing: 0.2px;
+      border: 1px solid #2c3e50;
+    }
+
+    .header-right {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .balance {
+      background: #0f151e;
+      padding: 8px 16px;
+      border-radius: 40px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid #1f2a38;
+    }
+
+    .balance i {
+      color: #4c9aff;
+      margin-right: 6px;
+    }
+
+    .avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #2d4b6e, #1b2a3a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #9bb8d4;
+      border: 1px solid #3e5a78;
+      cursor: pointer;
+    }
+
+    /* CHART SECTION */
+    .chart-area {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .pair-selector {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pair-btn {
+      background: transparent;
+      border: 1px solid #26313f;
+      color: #8b9eb5;
+      padding: 6px 14px;
+      border-radius: 40px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .pair-btn.active {
+      background: #2b3a4a;
+      border-color: #4c7aa8;
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(76, 154, 255, 0.15);
+    }
+
+    .pair-btn:hover {
+      background: #1f2a36;
+      color: #d0ddea;
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .price-large {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+
+    .price-change {
+      font-size: 14px;
+      font-weight: 600;
+      color: #4cd964;
+      background: rgba(76, 217, 100, 0.08);
+      padding: 4px 12px;
+      border-radius: 40px;
+      border: 1px solid rgba(76, 217, 100, 0.25);
+    }
+
+    .price-change.negative {
+      color: #ff5e5e;
+      background: rgba(255, 94, 94, 0.08);
+      border-color: rgba(255, 94, 94, 0.25);
+    }
+
+    .chart-canvas-wrapper {
+      position: relative;
+      width: 100%;
+      height: 240px;
+      margin: 6px 0 8px 0;
+    }
+
+    #chartCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 16px;
+      background: #0d121b;
+    }
+
+    .timeframes {
+      display: flex;
+      gap: 6px;
+      justify-content: flex-end;
+      border-top: 1px solid #1f2a38;
+      padding-top: 14px;
+    }
+
+    .tf-btn {
+      background: transparent;
+      border: none;
+      color: #6b7f96;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 12px;
+      border-radius: 20px;
+      cursor: pointer;
+      transition: 0.1s;
+    }
+
+    .tf-btn.active {
+      background: #1f2d3d;
+      color: #ffffff;
+    }
+
+    .tf-btn:hover {
+      color: #c0d0e0;
+    }
+
+    /* ORDER BOOK + RECENT TRADES */
+    .orderbook-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .orderbook h3,
+    .trades h3 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #8b9eb5;
+      letter-spacing: 0.3px;
+      margin-bottom: 12px;
+    }
+
+    .order-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 5px 0;
+      font-weight: 500;
+      border-bottom: 1px solid #1a232e;
+    }
+
+    .order-row .price-bid {
+      color: #4cd964;
+    }
+
+    .order-row .price-ask {
+      color: #ff5e5e;
+    }
+
+    .order-row .amount {
+      color: #9aaec2;
+    }
+
+    .order-row:last-child {
+      border-bottom: none;
+    }
+
+    /* RIGHT PANEL — BUY/SELL + WALLET */
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .trade-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .buy-sell-toggle {
+      display: flex;
+      background: #0d121b;
+      border-radius: 40px;
+      padding: 4px;
+      border: 1px solid #1f2a38;
+    }
+
+    .toggle-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      padding: 10px 0;
+      border-radius: 40px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #8b9eb5;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .toggle-btn.active-buy {
+      background: #1e3b2e;
+      color: #4cd964;
+      box-shadow: 0 2px 8px rgba(76, 217, 100, 0.15);
+    }
+
+    .toggle-btn.active-sell {
+      background: #3b1e1e;
+      color: #ff5e5e;
+      box-shadow: 0 2px 8px rgba(255, 94, 94, 0.15);
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .input-group label {
+      font-size: 12px;
+      font-weight: 500;
+      color: #8b9eb5;
+      letter-spacing: 0.2px;
+    }
+
+    .input-group input {
+      background: #0d121b;
+      border: 1px solid #26313f;
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 500;
+      outline: none;
+      transition: 0.15s;
+    }
+
+    .input-group input:focus {
+      border-color: #4c7aa8;
+      box-shadow: 0 0 0 2px rgba(76, 122, 168, 0.15);
+    }
+
+    .input-group input::placeholder {
+      color: #4f6175;
+    }
+
+    .quick-amounts {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .quick-amounts button {
+      background: #16202b;
+      border: 1px solid #273544;
+      color: #a1b7cd;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 0;
+      flex: 1;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: 0.1s;
+    }
+
+    .quick-amounts button:hover {
+      background: #1f2d3d;
+      border-color: #3b5670;
+      color: #ffffff;
+    }
+
+    .action-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 16px 0;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      cursor: pointer;
+      transition: 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .action-btn.buy {
+      background: #1f4b2e;
+      color: #b2f0c0;
+      border: 1px solid #2e7d4a;
+    }
+
+    .action-btn.buy:hover {
+      background: #2a623d;
+      color: #ffffff;
+      border-color: #4cd964;
+    }
+
+    .action-btn.sell {
+      background: #4b1f1f;
+      color: #f7b0b0;
+      border: 1px solid #7d2e2e;
+    }
+
+    .action-btn.sell:hover {
+      background: #622a2a;
+      color: #ffffff;
+      border-color: #ff5e5e;
+    }
+
+    /* balance card / wallet */
+    .wallet-info {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 6px;
+      padding-top: 14px;
+      border-top: 1px solid #1f2a38;
+    }
+
+    .wallet-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .wallet-row .label {
+      color: #7a8fa5;
+    }
+
+    .wallet-row .value {
+      font-weight: 600;
+      color: #e0e9f2;
+    }
+
+    .wallet-row .value.positive {
+      color: #4cd964;
+    }
+
+    /* recent trades inside left */
+    .recent-trades-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 150px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #2b3e52 #0f151e;
+      padding-right: 4px;
+    }
+
+    .recent-trades-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .recent-trades-list::-webkit-scrollbar-track {
+      background: #0f151e;
+      border-radius: 10px;
+    }
+
+    .recent-trades-list::-webkit-scrollbar-thumb {
+      background: #2b3e52;
+      border-radius: 10px;
+    }
+
+    .trade-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid #161f2a;
+    }
+
+    .trade-item .price {
+      font-weight: 600;
+    }
+
+    .trade-item .buy-price {
+      color: #4cd964;
+    }
+
+    .trade-item .sell-price {
+      color: #ff5e5e;
+    }
+
+    .trade-item .time {
+      color: #5f7389;
+    }
+
+    /* responsive */
+    @media (max-width: 1050px) {
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+      .right-panel {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    @media (max-width: 700px) {
+      .right-panel {
+        grid-template-columns: 1fr;
+      }
+      .orderbook-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <!-- LEFT SIDE (charts / orderbook) -->
+    <div class="left-panel">
+      <!-- Header -->
+      <div class="header card" style="padding: 14px 24px;">
+        <div class="header-left">
+          <h1>TradeFlow <span class="badge">PRO</span></h1>
+        </div>
+        <div class="header-right">
+          <div class="balance"><i class="fas fa-wallet"></i> $24,680.42</div>
+          <div class="avatar">JD</div>
+        </div>
+      </div>
+
+      <!-- Chart card -->
+      <div class="card chart-area">
+        <div class="pair-selector">
+          <button class="pair-btn active">BTC/USD</button>
+          <button class="pair-btn">ETH/USD</button>
+          <button class="pair-btn">SOL/USD</button>
+          <button class="pair-btn">XRP/USD</button>
+        </div>
+
+        <div class="chart-header">
+          <div>
+            <div class="price-large" id="priceLarge">$67,420.50</div>
+          </div>
+          <div class="price-change" id="priceChange"><i class="fas fa-arrow-up"></i> +2.34%</div>
+        </div>
+
+        <div class="chart-canvas-wrapper">
+          <canvas id="chartCanvas" width="800" height="240"></canvas>
+        </div>
+
+        <div class="timeframes">
+          <button class="tf-btn">1H</button>
+          <button class="tf-btn active">4H</button>
+          <button class="tf-btn">1D</button>
+          <button class="tf-btn">1W</button>
+        </div>
+      </div>
+
+      <!-- Orderbook + recent trades -->
+      <div class="card">
+        <div class="orderbook-grid">
+          <!-- order book -->
+          <div class="orderbook">
+            <h3><i class="fas fa-list-ul" style="margin-right: 6px;"></i> ORDER BOOK</h3>
+            <div id="orderbookBids"></div>
+            <div style="margin: 10px 0 8px 0; font-size: 11px; color: #4f6175; letter-spacing: 0.5px; text-align: center;">— spread —</div>
+            <div id="orderbookAsks"></div>
+          </div>
+          <!-- recent trades -->
+          <div class="trades">
+            <h3><i class="fas fa-exchange-alt" style="margin-right: 6px;"></i> RECENT TRADES</h3>
+            <div class="recent-trades-list" id="recentTradesContainer"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT SIDE (buy/sell panel) -->
+    <div class="right-panel">
+      <div class="card trade-panel">
+        <div class="buy-sell-toggle">
+          <button class="toggle-btn active-buy" id="buyToggle"><i class="fas fa-arrow-up" style="margin-right: 6px;"></i> BUY</button>
+          <button class="toggle-btn" id="sellToggle"><i class="fas fa-arrow-down" style="margin-right: 6px;"></i> SELL</button>
+        </div>
+
+        <div class="input-group">
+          <label>PRICE (USD)</label>
+          <input type="text" id="priceInput" placeholder="0.00" value="67420.50">
+        </div>
+
+        <div class="input-group">
+          <label>AMOUNT (BTC)</label>
+          <input type="text" id="amountInput" placeholder="0.00" value="0.05">
+        </div>
+
+        <div class="quick-amounts">
+          <button data-amount="0.01">0.01</button>
+          <button data-amount="0.05">0.05</button>
+          <button data-amount="0.1">0.1</button>
+          <button data-amount="0.5">0.5</button>
+        </div>
+
+        <button class="action-btn buy" id="actionBtn"><i class="fas fa-shopping-cart"></i> BUY BTC</button>
+
+        <div class="wallet-info">
+          <div class="wallet-row">
+            <span class="label">Available balance</span>
+            <span class="value">$24,680.42</span>
+          </div>
+          <div class="wallet-row">
+            <span class="label">BTC equivalent</span>
+            <span class="value">0.3662 BTC</span>
+          </div>
+          <div class="wallet-row">
+            <span class="label">24h PnL</span>
+            <span class="value positive">+$1,245.30</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      // ---------- CHART (realistic line chart with gradient) ----------
+      const canvas = document.getElementById('chartCanvas');
+      const ctx = canvas.getContext('2d');
+
+      // generate realistic looking price data (60 points)
+      const points = [];
+      let basePrice = 67200;
+      for (let i = 0; i < 60; i++) {
+        // random walk with upward bias
+        const change = (Math.random() - 0.48) * 120;
+        basePrice += change;
+        // clamp to prevent too wild
+        if (basePrice > 68300) basePrice = 68200;
+        if (basePrice < 66000) basePrice = 66200;
+        points.push(basePrice);
+      }
+      // ensure last point near current price
+      points[points.length - 1] = 67420.50;
+
+      function drawChart() {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // background grid
+        ctx.strokeStyle = '#1a2533';
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 5; i++) {
+          const y = (h / 4) * i;
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.strokeStyle = '#1a2533';
+          ctx.stroke();
+        }
+
+        // find min/max for scaling
+        const min = Math.min(...points) - 40;
+        const max = Math.max(...points) + 40;
+        const range = max - min;
+
+        const getX = (idx) => (idx / (points.length - 1)) * w;
+        const getY = (val) => h - ((val - min) / range) * (h - 20) - 10; // padding
+
+        // draw area gradient
+        const gradient = ctx.createLinearGradient(0, 0, 0, h);
+        gradient.addColorStop(0, 'rgba(76, 154, 255, 0.25)');
+        gradient.addColorStop(0.7, 'rgba(76, 154, 255, 0.03)');
+        gradient.addColorStop(1, 'rgba(76, 154, 255, 0.0)');
+
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        for (let i = 0; i < points.length; i++) {
+          const x = getX(i);
+          const y = getY(points[i]);
+          ctx.lineTo(x, y);
+        }
+        ctx.lineTo(w, h);
+        ctx.closePath();
+        ctx.fillStyle = gradient;
+        ctx.fill();
+
+        // draw line
+        ctx.beginPath();
+        ctx.strokeStyle = '#4c9aff';
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        for (let i = 0; i < points.length; i++) {
+          const x = getX(i);
+          const y = getY(points[i]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // draw last point dot
+        const lastX = getX(points.length - 1);
+        const lastY = getY(points[points.length - 1]);
+        ctx.beginPath();
+        ctx.arc(lastX, lastY, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = '#4c9aff';
+        ctx.shadowColor = '#4c9aff';
+        ctx.shadowBlur = 12;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+
+        // tiny label
+        ctx.font = 'bold 11px Inter';
+        ctx.fillStyle = '#a0b8d0';
+        ctx.fillText('$' + points[points.length-1].toFixed(2), lastX - 55, lastY - 12);
+      }
+
+      drawChart();
+      window.addEventListener('resize', () => {
+        // keep canvas resolution fixed; adjust style only
+        drawChart();
+      });
+
+      // ---------- ORDER BOOK ----------
+      const bids = [
+        { price: 67418.20, amount: 0.452 },
+        { price: 67415.80, amount: 1.204 },
+        { price: 67412.30, amount: 0.871 },
+        { price: 67408.10, amount: 2.330 },
+        { price: 67403.50, amount: 0.642 },
+        { price: 67398.90, amount: 3.112 },
+      ];
+      const asks = [
+        { price: 67425.40, amount: 0.721 },
+        { price: 67430.10, amount: 1.532 },
+        { price: 67434.80, amount: 0.493 },
+        { price: 67440.20, amount: 2.045 },
+        { price: 67445.90, amount: 0.812 },
+        { price: 67450.60, amount: 1.764 },
+      ];
+
+      function renderOrderBook() {
+        const bidsDiv = document.getElementById('orderbookBids');
+        const asksDiv = document.getElementById('orderbookAsks');
+        bidsDiv.innerHTML = '';
+        asksDiv.innerHTML = '';
+        // bids top to bottom (highest to lowest) — but display reversed for realistic (highest bid first)
+        bids.slice().sort((a,b)=> b.price - a.price).forEach(b => {
+          const row = document.createElement('div');
+          row.className = 'order-row';
+          row.innerHTML = `<span class="price-bid">$${b.price.toFixed(2)}</span><span class="amount">${b.amount.toFixed(3)} BTC</span>`;
+          bidsDiv.appendChild(row);
+        });
+        // asks lowest to highest (lowest ask first)
+        asks.slice().sort((a,b)=> a.price - b.price).forEach(a => {
+          const row = document.createElement('div');
+          row.className = 'order-row';
+          row.innerHTML = `<span class="price-ask">$${a.price.toFixed(2)}</span><span class="amount">${a.amount.toFixed(3)} BTC</span>`;
+          asksDiv.appendChild(row);
+        });
+      }
+      renderOrderBook();
+
+      // ---------- RECENT TRADES (dynamic) ----------
+      const tradesContainer = document.getElementById('recentTradesContainer');
+      const tradeData = [
+        { price: 67422.50, type: 'buy', time: '12:34:22' },
+        { price: 67418.10, type: 'sell', time: '12:34:18' },
+        { price: 67425.80, type: 'buy', time: '12:34:12' },
+        { price: 67415.30, type: 'sell', time: '12:34:05' },
+        { price: 67420.90, type: 'buy', time: '12:33:58' },
+        { price: 67428.40, type: 'buy', time: '12:33:50' },
+        { price: 67412.70, type: 'sell', time: '12:33:44' },
+        { price: 67419.20, type: 'buy', time: '12:33:37' },
+        { price: 67423.90, type: 'sell', time: '12:33:30' },
+        { price: 67417.60, type: 'buy', time: '12:33:22' },
+      ];
+
+      function renderRecentTrades() {
+        tradesContainer.innerHTML = '';
+        tradeData.forEach(t => {
+          const div = document.createElement('div');
+          div.className = 'trade-item';
+          const priceClass = t.type === 'buy' ? 'buy-price' : 'sell-price';
+          div.innerHTML = `
+            <span class="price ${priceClass}">$${t.price.toFixed(2)}</span>
+            <span class="time">${t.time}</span>
+          `;
+          tradesContainer.appendChild(div);
+        });
+      }
+      renderRecentTrades();
+
+      // ---------- BUY / SELL TOGGLE ----------
+      const buyToggle = document.getElementById('buyToggle');
+      const sellToggle = document.getElementById('sellToggle');
+      const actionBtn = document.getElementById('actionBtn');
+      let isBuy = true;
+
+      function setBuyMode(buyMode) {
+        isBuy = buyMode;
+        if (buyMode) {
+          buyToggle.classList.add('active-buy');
+          buyToggle.classList.remove('active-sell');
+          sellToggle.classList.remove('active-sell', 'active-buy');
+          sellToggle.classList.add('active-sell');
+          // reset styles
+          sellToggle.style.background = 'transparent';
+          sellToggle.style.color = '#8b9eb5';
+          buyToggle.style.background = '#1e3b2e';
+          buyToggle.style.color = '#4cd964';
+          actionBtn.className = 'action-btn buy';
+          actionBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> BUY BTC';
+        } else {
+          sellToggle.classList.add('active-sell');
+          sellToggle.classList.remove('active-buy');
+          buyToggle.classList.remove('active-buy');
+          buyToggle.style.background = 'transparent';
+          buyToggle.style.color = '#8b9eb5';
+          sellToggle.style.background = '#3b1e1e';
+          sellToggle.style.color = '#ff5e5e';
+          actionBtn.className = 'action-btn sell';
+          actionBtn.innerHTML = '<i class="fas fa-paper-plane"></i> SELL BTC';
+        }
+      }
+
+      buyToggle.addEventListener('click', () => setBuyMode(true));
+      sellToggle.addEventListener('click', () => setBuyMode(false));
+
+      // quick amount buttons
+      document.querySelectorAll('.quick-amounts button').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const amount = btn.getAttribute('data-amount');
+          document.getElementById('amountInput').value = amount;
+        });
+      });
+
+      // action button dummy feedback
+      actionBtn.addEventListener('click', () => {
+        const amount = document.getElementById('amountInput').value;
+        const price = document.getElementById('priceInput').value;
+        if (!amount || amount <= 0) {
+          alert('Enter a valid amount');
+          return;
+        }
+        const action = isBuy ? 'BUY' : 'SELL';
+        // simulate order
+        const originalText = actionBtn.innerHTML;
+        actionBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Processing...`;
+        setTimeout(() => {
+          actionBtn.innerHTML = `<i class="fas fa-check-circle"></i> ${action} order placed`;
+          setTimeout(() => {
+            setBuyMode(isBuy); // restore
+          }, 1000);
+        }, 700);
+        // add a new trade to recent trades list (simulate)
+        const newPrice = parseFloat(price) || 67420;
+        const newTrade = {
+          price: newPrice + (Math.random() * 2 - 1) * 1.5,
+          type: isBuy ? 'buy' : 'sell',
+          time: new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        };
+        tradeData.unshift(newTrade);
+        if (tradeData.length > 12) tradeData.pop();
+        renderRecentTrades();
+        // random small change to chart? (optional)
+      });
+
+      // initial mode
+      setBuyMode(true);
+
+      // ---------- DYNAMIC PRICE UPDATE (subtle) ----------
+      const priceLarge = document.getElementById('priceLarge');
+      const priceChangeEl = document.getElementById('priceChange');
+      let currentPrice = 67420.50;
+      setInterval(() => {
+        // small realistic fluctuation
+        const delta = (Math.random() - 0.49) * 18;
+        currentPrice += delta;
+        if (currentPrice > 68200) currentPrice = 68150;
+        if (currentPrice < 66500) currentPrice = 66600;
+        priceLarge.textContent = '$' + currentPrice.toFixed(2);
+        // change % calculation based on arbitrary open
+        const open = 65880;
+        const changePercent = ((currentPrice - open) / open) * 100;
+        const isPositive = changePercent >= 0;
+        priceChangeEl.innerHTML = `${isPositive ? '<i class="fas fa-arrow-up"></i>' : '<i class="fas fa-arrow-down"></i>'} ${isPositive ? '+' : ''}${changePercent.toFixed(2)}%`;
+        priceChangeEl.classList.toggle('negative', !isPositive);
+
+        // update price input (but keep user editable)
+        const priceInput = document.getElementById('priceInput');
+        // only update if field not focused (to not annoy user)
+        if (document.activeElement !== priceInput) {
+          priceInput.value = currentPrice.toFixed(2);
+        }
+
+        // redraw chart with slight shift (update last point and shift)
+        points.shift();
+        points.push(currentPrice);
+        drawChart();
+
+        // update orderbook prices (just visual)
+        // (we'll not update orderbook to keep simple, but you could)
+      }, 3000);
+    })();
+  </script>
+</body>
+</html>
